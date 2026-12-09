@@ -1,5 +1,4 @@
 ﻿using filestore.Services.Interface;
-
 namespace filestore.Services
 {
     public class FileStore : IFileStore
@@ -11,9 +10,45 @@ namespace filestore.Services
             throw new NotImplementedException();
         }
 
-        public Task<object> UploadAsync(IFormFile formFile)
+        public async Task<object> UploadAsync(IFormFile formFile)
         {
-            throw new NotImplementedException();
+            try
+            {
+                if (formFile != null || formFile.Length != 0)
+                {
+                    await formFile.CopyToAsync(_memoryStream);
+
+                    var file = new Models.File
+                    {
+                        Id = Guid.NewGuid(),
+                        FileData = _memoryStream.ToArray(),
+                        FileName = formFile.FileName,
+                        ContentType = formFile.ContentType,
+                        RegTime = DateTime.Now
+                    };
+                    await _context.Files.AddAsync(file);
+                    await _context.SaveChangesAsync();
+
+                    return new
+                    {
+                        file.Id,
+                        file.FileName,
+                        file.ContentType,
+                        file.RegTime
+                    };
+                }
+                return new
+                {
+                    Message = "File is empty"
+                };
+            }
+            catch (Exception e)
+            {
+                return new
+                {
+                    Message = e.Message
+                };
+            }
         }
     }
 }
